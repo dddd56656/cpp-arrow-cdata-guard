@@ -1,0 +1,106 @@
+{
+  "name": "vulnerable-arrow-cdata-manifest",
+  "schemas": [
+    {
+      "id": "released_root",
+      "name": "released_col",
+      "format": "l",
+      "released": true
+    },
+    {
+      "id": "bad_fmt",
+      "name": "invalid_col",
+      "format": "bad:fmt"
+    },
+    {
+      "id": "unsupported_fmt",
+      "name": "list_view_col",
+      "format": "+vl"
+    },
+    {
+      "id": "bad_meta",
+      "name": "corrupt_meta_col",
+      "format": "i",
+      "metadata_hex": "010000000500"
+    },
+    {
+      "id": "cycle_a",
+      "name": "node_a",
+      "format": "+l",
+      "child_refs": ["cycle_b"]
+    },
+    {
+      "id": "cycle_b",
+      "name": "node_b",
+      "format": "+l",
+      "child_refs": ["cycle_a"]
+    }
+  ],
+  "batches": [
+    {
+      "name": "bad_buffers_and_extents",
+      "schema": {"name": "cnt", "format": "i", "flags": 2},
+      "array": {
+        "length": 4,
+        "null_count": 0,
+        "offset": 0,
+        "n_buffers": 2,
+        "buffers": [
+          {"address": "0x1000", "size_bytes": 1, "data_hex": "0a"},
+          {"address": "0x1003", "size_bytes": 8}
+        ]
+      }
+    },
+    {
+      "name": "overflow_extent",
+      "schema": {"name": "big", "format": "l", "flags": 0},
+      "array": {
+        "length": 100,
+        "null_count": 0,
+        "offset": 9223372036854775800,
+        "buffers": [
+          {"null": true},
+          {"address": "0x2000", "size_bytes": 64}
+        ]
+      }
+    },
+    {
+      "name": "bad_offsets",
+      "schema": {"name": "msg", "format": "u", "flags": 2},
+      "array": {
+        "length": 3,
+        "null_count": 0,
+        "offset": 0,
+        "buffers": [
+          {"null": true},
+          {"address": "0x3000", "size_bytes": 16, "offsets": [0, 5, 3, 20]},
+          {"address": "0x3040", "size_bytes": 7}
+        ]
+      }
+    },
+    {
+      "name": "wrong_buf_count",
+      "schema": {"name": "flag", "format": "b", "flags": 0},
+      "array": {
+        "length": 2,
+        "null_count": 0,
+        "offset": 0,
+        "buffers": [
+          {"null": true}
+        ]
+      }
+    }
+  ],
+  "lifecycle_events": [
+    {
+      "target": "dup.array",
+      "release_calls": 2,
+      "released_before_exit": true
+    },
+    {
+      "target": "leaked.child",
+      "release_calls": 0,
+      "released_before_exit": false
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Ninja & MSVC (Windows)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install Ninja (Ubuntu)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure -V
+
+      - name: CLI smoke checks (Ubuntu)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          ./build/arrow-cdata-guard rules >/dev/null
+          ./build/arrow-cdata-guard demo --format json >/dev/null
+          ./build/arrow-cdata-guard verify examples/clean_manifest.json
+          set +e
+          ./build/arrow-cdata-guard verify examples/vulnerable_manifest.json --format sarif >/dev/null
+          test $? -eq 2
+          ./build/arrow-cdata-guard validate-format "d:18,4" >/dev/null
+          test $? -eq 0
+          ./build/arrow-cdata-guard validate-format "bad:fmt" >/dev/null
+          test $? -eq 2
+          ./build/arrow-cdata-guard verify examples/missing.json >/dev/null 2>&1
+          test $? -eq 1
+
+      - name: CLI smoke checks (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          .\build\arrow-cdata-guard.exe rules | Out-Null
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          .\build\arrow-cdata-guard.exe demo --format json | Out-Null
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          .\build\arrow-cdata-guard.exe verify examples/clean_manifest.json
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          .\build\arrow-cdata-guard.exe verify examples/vulnerable_manifest.json --format sarif | Out-Null
+          if ($LASTEXITCODE -ne 2) { exit 1 }
+          .\build\arrow-cdata-guard.exe validate-format "d:18,4" | Out-Null
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          .\build\arrow-cdata-guard.exe validate-format "bad:fmt" | Out-Null
+          if ($LASTEXITCODE -ne 2) { exit 1 }
+          .\build\arrow-cdata-guard.exe verify examples/missing.json | Out-Null
+          if ($LASTEXITCODE -ne 1) { exit 1 }

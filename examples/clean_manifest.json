@@ -1,0 +1,65 @@
+{
+  "name": "clean-arrow-cdata-batch",
+  "schemas": [
+    {
+      "id": "price_schema",
+      "name": "price",
+      "format": "d:18,4",
+      "flags": 2,
+      "metadata_hex": "01000000010000006b0100000076"
+    },
+    {
+      "id": "event_schema",
+      "name": "event",
+      "format": "+s",
+      "flags": 2,
+      "children": [
+        {"name": "ts", "format": "tsu:UTC", "flags": 0},
+        {"name": "tags", "format": "+l", "flags": 2, "children": [
+          {"name": "item", "format": "u", "flags": 2}
+        ]}
+      ]
+    }
+  ],
+  "batches": [
+    {
+      "name": "metrics",
+      "schema": {"name": "metric", "format": "i", "flags": 2},
+      "array": {
+        "length": 4,
+        "null_count": 1,
+        "offset": 0,
+        "buffers": [
+          {"address": "0x1000", "size_bytes": 1, "data_hex": "0d"},
+          {"address": "0x1040", "size_bytes": 16}
+        ]
+      }
+    },
+    {
+      "name": "messages",
+      "schema": {"name": "msg", "format": "u", "flags": 2},
+      "array": {
+        "length": 3,
+        "null_count": 0,
+        "offset": 0,
+        "buffers": [
+          {"null": true},
+          {"address": "0x2000", "size_bytes": 16, "offsets": [0, 2, 5, 8]},
+          {"address": "0x2040", "size_bytes": 8}
+        ]
+      }
+    }
+  ],
+  "lifecycle_events": [
+    {
+      "target": "metrics.array",
+      "release_calls": 1,
+      "released_before_exit": true
+    },
+    {
+      "target": "messages.array",
+      "release_calls": 1,
+      "released_before_exit": true
+    }
+  ]
+}
